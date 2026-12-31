@@ -1,0 +1,36 @@
+# Lost Liquidity
+
+Find and withdraw what you left in Tezos DeFi: liquidity pools, farms, lending markets, vaults and ovens, including those whose website is long gone.
+
+Everything is in one file, `tezos-liquidity.html`. It has no server of its own and runs in your browser.
+
+## Use it
+
+1. Download `tezos-liquidity.html` and open it in your browser.
+2. Connect your wallet, or look up an address without connecting.
+3. Withdraw positions one by one, or select several and confirm them together.
+
+Wallets that scan a QR code (AirGap, Kukai, Temple on the phone) work with the file opened directly. The Temple browser extension only connects to pages with a web address:
+
+```
+python3 -m http.server 8765 --bind 127.0.0.1
+```
+
+Run this in the folder with the file, then open http://127.0.0.1:8765/tezos-liquidity.html.
+
+## What it covers
+
+QuipuSwap, Plenty, SpicySwap, Vortex, Alien's Exchange, FlameDEX, Dexter, Sirius, youves, Kolibri, ctez, wXTZ, Checker, TezFin, Yupana, Kord.Fi, Crunchy, Matter, Wrap, SalsaDAO and more. The full list is on the page.
+
+The list of pools and farms is from 2026-12-30. Pools created later are not in it.
+
+## Good to know
+
+- Every withdrawal is checked with a dry run before your wallet opens. Your wallet signs, and nothing moves without your confirmation.
+- The page reads public chain data from TzKT and public Tezos nodes, and loads the Beacon SDK from jsDelivr (fixed version, checksum verified) when you connect a wallet.
+- Some contracts are paused, broken or out of funds, so not everything it finds can be withdrawn.
+- Values are estimates. Use it at your own risk, and check every operation in your wallet before you sign.
+
+## Fonts
+
+Bricolage Grotesque and Instrument Sans are embedded under the SIL Open Font License. The license texts are in `fonts/`.
