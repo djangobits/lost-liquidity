@@ -70,7 +70,7 @@ a { text-decoration: underline; }
 h1, h2 { letter-spacing: -.01em; } .yv, .yusd, .yamt { font-variant-numeric: tabular-nums; }
 .badge-accent { background-color: #0b7355; }
 body { letter-spacing: .005em; word-spacing: .05em; }
-#protocols { margin-top: 16px; }
+#protocols, #verify { margin-top: 16px; }
 .yprot { columns: 2; column-gap: 40px; } .yprot section { padding-bottom: 20px; break-inside: avoid; } .yprot h2 { font-size: 18px; margin: 0 0 6px; break-after: avoid; }
 .yprot dl { margin: 0; } .yprot dl div { display: grid; grid-template-columns: 150px 1fr; gap: 12px; padding: 5px 0; border-top: 1px solid #dde4f3; break-inside: avoid; } .yprot dd { margin: 0; }
 @media (max-width: 800px) { .yprot { columns: 1; } .yprot dl div { grid-template-columns: 110px 1fr; } }
@@ -80,6 +80,7 @@ body { letter-spacing: .005em; word-spacing: .05em; }
 .yicons { display: inline-flex; gap: 4px; } .yico { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: none; color: #56617a; cursor: pointer; }
 .yico:hover:not(:disabled) { background: #eaeef6; color: #1f3fb8; } .yico:disabled { opacity: .45; cursor: default; } .yico.yturn { opacity: 1; color: #1f3fb8; } .yturn svg { animation: yturn 1s linear infinite; } @keyframes yturn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .yturn svg { animation: none; } }
+.yfoot a { color: inherit; }
 </style>
 </head>
 <body>
@@ -118,7 +119,18 @@ py -m http.server 8765 --bind 127.0.0.1</pre></li>
   <details class="card yhelp" id="protocols"><summary>Supported DeFi protocols</summary><div class="card-body">
 <div class="yprot"><section><h2>Exchanges</h2><dl><div><dt>QuipuSwap</dt><dd>V1, V2, V3, Stableswap and token pools: 754 pools, plus farms and baking rewards</dd></div><div><dt>Plenty</dt><dd>V1, V2 and V3: 345 pools, plus farms, old staking, locked PLY, xPLENTY and the PLY swap</dd></div><div><dt>SpicySwap</dt><dd>252 pools, plus farms</dd></div><div><dt>Vortex</dt><dd>40 pools, plus farms</dd></div><div><dt>Alien&#x27;s Exchange</dt><dd>45 pools, plus Alien&#x27;s Farm</dd></div><div><dt>FlameDEX</dt><dd>38 pools, plus Flame DeFi farms</dd></div><div><dt>Dexter</dt><dd>10 pools</dd></div><div><dt>Sirius (Liquidity Baking)</dt><dd>1 pool</dd></div><div><dt>BRO DEX</dt><dd>1 pool</dd></div><div><dt>EIFISWAP</dt><dd>1 pool</dd></div><div><dt>Other exchanges</dt><dd>9 pools without a known name</dd></div></dl></section><section><h2>Wrapped XTZ and orders</h2><dl><div><dt>WTZ and wTEZ</dt><dd>turned back into XTZ</dd></div><div><dt>objkt.com</dt><dd>oXTZ turned back into XTZ</dd></div><div><dt>Tezos Batcher</dt><dd>open orders</dd></div></dl></section><section><h2>Lending, vaults and ovens</h2><dl><div><dt>youves</dt><dd>vaults, savings pools, YOU staking, stXTZ, farms and 26 pools</dd></div><div><dt>Kolibri</dt><dd>ovens, kUSD savings and farm</dd></div><div><dt>ctez</dt><dd>ovens and 1 pool</dd></div><div><dt>wXTZ</dt><dd>ovens</dd></div><div><dt>Checker</dt><dd>2 pools</dd></div><div><dt>TezFin</dt><dd>deposits and loans, including the beta markets</dd></div><div><dt>Yupana</dt><dd>deposits and loans, old and new contract</dd></div><div><dt>Kord.Fi</dt><dd>tzBTC deposits, old and new contract</dd></div></dl></section><section><h2>Farms and staking</h2><dl><div><dt>Crunchy</dt><dd>farms and token locker</dd></div><div><dt>Matter</dt><dd>farms</dd></div><div><dt>Wrap</dt><dd>farms</dd></div><div><dt>STKR Farm</dt><dd>farms</dd></div><div><dt>SalsaDAO</dt><dd>staking</dd></div><div><dt>TezID</dt><dd>farms</dd></div><div><dt>MoneyHero</dt><dd>staking</dd></div><div><dt>Other farms</dt><dd>farms without a known name</dd></div></dl></section></div>
 <p class="mb-0 text-muted">Supported means the page looks for your positions there. Some contracts are paused, broken or out of funds, so not everything it finds can be withdrawn.</p></div></details>
-  <footer class="yfoot small">This page runs only in your browser. It reads public chain data from TzKT and checks every withdrawal with a dry run before your wallet opens. Your wallet signs, and nothing moves without your confirmation. Values are estimates: tokens are valued at what the largest pool would pay for them. The list of pools and farms is from 2026-12-30; pools created later are not in it.</footer>
+  <details class="card yhelp" id="verify"><summary>Source code, and how to verify this page</summary><div class="card-body">
+    <p>The code of this page is public: <a href="https://github.com/djangobits/lost-liquidity" target="_blank" rel="noopener">github.com/djangobits/lost-liquidity</a>. The website at <a href="https://djangobits.github.io/lost-liquidity/">djangobits.github.io/lost-liquidity</a> is served by GitHub Pages straight from that repository.</p>
+    <p>To check that the website and the repository have the same code, compare their checksums in a terminal:</p>
+    <div>Mac and Linux:</div><pre>curl -s https://djangobits.github.io/lost-liquidity/tezos-liquidity.html | shasum -a 256
+curl -s https://raw.githubusercontent.com/djangobits/lost-liquidity/main/tezos-liquidity.html | shasum -a 256</pre>
+    <div>Windows (PowerShell):</div><pre>curl.exe -s -o website.html https://djangobits.github.io/lost-liquidity/tezos-liquidity.html
+curl.exe -s -o repository.html https://raw.githubusercontent.com/djangobits/lost-liquidity/main/tezos-liquidity.html
+Get-FileHash website.html, repository.html</pre>
+    <p>Both checksums should be the same. Right after an update they can differ for a few minutes.</p>
+    <p class="mb-0">A page cannot vouch for itself, so follow these steps from the <a href="https://github.com/djangobits/lost-liquidity#verify-this-page" target="_blank" rel="noopener">repository</a> if you want to be sure. The check covers the copy you just downloaded, not later visits, and it does not say whether the code is safe. For the most certainty, download the file from the repository, review it, and open that copy. Always check each operation in your wallet before you sign.</p>
+  </div></details>
+  <footer class="yfoot small">This page runs only in your browser. It reads public chain data from TzKT and checks every withdrawal with a dry run before your wallet opens. Your wallet signs, and nothing moves without your confirmation. Values are estimates: tokens are valued at what the largest pool would pay for them. The list of pools and farms is from 2026-12-30; pools created later are not in it. <a href="https://github.com/djangobits/lost-liquidity" target="_blank" rel="noopener">Source code</a></footer>
 </div>
 <script>
 'use strict';

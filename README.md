@@ -6,7 +6,9 @@ Everything is in one file, `tezos-liquidity.html`. It has no server of its own a
 
 ## Use it
 
-Open https://djangobits.github.io/lost-liquidity/, or run it from your own computer:
+Open **https://djangobits.github.io/lost-liquidity/**. This website is served by GitHub Pages directly from this repository, so it runs the code you see here ([how to verify](#verify-this-page)).
+
+Or run it from your own computer:
 
 1. Download `tezos-liquidity.html` and open it in your browser.
 2. Connect your wallet, or look up an address without connecting.
@@ -35,14 +37,24 @@ The list of pools and farms is from 2026-12-30. Pools created later are not in i
 
 ## Verify this page
 
-The website is served straight from this repository. To check that both have the same code, compare the checksums (Mac and Linux):
+The website at https://djangobits.github.io/lost-liquidity/ is served by GitHub Pages directly from the `main` branch of this repository. To check that both have the same code, compare the checksums.
+
+Mac and Linux:
 
 ```
 curl -s https://djangobits.github.io/lost-liquidity/tezos-liquidity.html | shasum -a 256
 curl -s https://raw.githubusercontent.com/djangobits/lost-liquidity/main/tezos-liquidity.html | shasum -a 256
 ```
 
-Both lines should show the same checksum. Right after an update they can differ for a few minutes.
+Windows (PowerShell):
+
+```
+curl.exe -s -o website.html https://djangobits.github.io/lost-liquidity/tezos-liquidity.html
+curl.exe -s -o repository.html https://raw.githubusercontent.com/djangobits/lost-liquidity/main/tezos-liquidity.html
+Get-FileHash website.html, repository.html
+```
+
+Both checksums should be the same. Right after an update they can differ for a few minutes.
 
 This covers the copy you just downloaded, not later visits, and it does not say whether the code is safe. For the most certainty, download the file from a specific commit, review it, and open that copy.
 
