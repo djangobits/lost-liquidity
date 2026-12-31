@@ -1,6 +1,6 @@
 # Lost Liquidity
 
-Find and withdraw what you left in Tezos DeFi: liquidity pools, farms, lending markets, vaults and ovens, including those whose website is long gone.
+Find and withdraw what you forgot in Tezos DeFi: liquidity pools, farms, lending markets, vaults and ovens, including those whose website is long gone.
 
 Everything is in one file, `tezos-liquidity.html`. It has no server of its own and runs in your browser.
 
