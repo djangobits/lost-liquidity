@@ -24,7 +24,7 @@ Run this in the folder with the file, then open http://127.0.0.1:8765/tezos-liqu
 
 ## What it covers
 
-QuipuSwap, Plenty, SpicySwap, Vortex, Alien's Exchange, FlameDEX, Dexter, Sirius, youves, Kolibri, ctez, wXTZ, Checker, TezFin, Yupana, Kord.Fi, Crunchy, Matter, Wrap, SalsaDAO and more. The full list is on the page.
+QuipuSwap, Plenty, SpicySwap, Vortex, Alien's Exchange, FlameDEX, Dexter, Sirius, youves, Kolibri, ctez, wXTZ, Checker, TezFin, Yupana, Kord.Fi, Crunchy, Matter, Wrap, SalsaDAO, Dogami, Lyzi and more. The full list is on the page.
 
 The list of pools and farms is from 2026-12-30. Pools created later are not in it.
 
