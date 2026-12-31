@@ -767,7 +767,7 @@ function render() {
 }
 function vStart() {
   return `<div class="card ystart"><div class="card-body"><h2>Find what you forgot in Tezos DeFi</h2>
-    <p>Connect your wallet. The page looks through ${POOLS.length.toLocaleString('en-US')} pools and their farms, on exchanges that are still running and on ones whose website is long gone, through youves (vaults, savings pools, YOU staking and stXTZ), through lending on TezFin, Yupana and Kord.Fi, and through Kolibri, ctez and wXTZ ovens. It shows what you still have and how to get it out.</p>
+    <p>Connect your wallet. The page looks through ${POOLS.length.toLocaleString('en-US')} pools and their farms, on exchanges that are still running and on ones whose website is long gone. It shows what you still have and how to get it out.</p>
     <button type="button" class="btn btn-primary btn-rounded" data-connect ${connecting ? 'disabled' : ''}>${connecting ? 'Connecting…' : 'Connect wallet'}</button></div></div>
     <form id="lookForm" class="ylook"><label for="look">Or just look up an address, without connecting</label><div><input id="look" class="yinput" placeholder="tz1…" autocomplete="off" spellcheck="false"><button class="btn btn-outline-primary btn-rounded">Show</button></div><div id="lookErr" class="text-danger small" role="alert"></div></form>`;
 }
