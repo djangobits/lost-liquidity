@@ -6,6 +6,8 @@ Everything is in one file, `tezos-liquidity.html`. It has no server of its own a
 
 ## Use it
 
+Open https://djangobits.github.io/lost-liquidity/, or run it from your own computer:
+
 1. Download `tezos-liquidity.html` and open it in your browser.
 2. Connect your wallet, or look up an address without connecting.
 3. Withdraw positions one by one, or select several and confirm them together.
@@ -30,6 +32,19 @@ The list of pools and farms is from 2026-12-30. Pools created later are not in i
 - The page reads public chain data from TzKT and public Tezos nodes, and loads the Beacon SDK from jsDelivr (fixed version, checksum verified) when you connect a wallet.
 - Some contracts are paused, broken or out of funds, so not everything it finds can be withdrawn.
 - Values are estimates. Use it at your own risk, and check every operation in your wallet before you sign.
+
+## Verify this page
+
+The website is served straight from this repository. To check that both have the same code, compare the checksums (Mac and Linux):
+
+```
+curl -s https://djangobits.github.io/lost-liquidity/tezos-liquidity.html | shasum -a 256
+curl -s https://raw.githubusercontent.com/djangobits/lost-liquidity/main/tezos-liquidity.html | shasum -a 256
+```
+
+Both lines should show the same checksum. Right after an update they can differ for a few minutes.
+
+This covers the copy you just downloaded, not later visits, and it does not say whether the code is safe. For the most certainty, download the file from a specific commit, review it, and open that copy.
 
 ## Fonts
 
