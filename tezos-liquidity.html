@@ -321,7 +321,7 @@ async function dryRun(ops, addr = U.addr) {
     for (const x of [m.operation_result, ...inner.map(y => y.result)]) { if (x?.status !== 'applied') ok = false; if (x?.errors) errs.push(...x.errors); }
     io.push(ops[i], ...inner);
   });
-  if (ok) return { ok, got: moves(io, addr), gas: used };
+  if (ok) return { ok, got: moves(io, addr), gas: used, io };
   if (errs.some(x => /balance_too_low|cannot_pay_storage/.test(x.id) && (!x.contract || x.contract === addr))) return { ok: false, code: 'empty_implicit' }; // the wallet cannot pay for the storage this takes
   const w = errs.map(x => x.with).find(Boolean);
   return { ok: false, code: w ? String(w.int ?? w.string ?? leaves(w).find(x => x?.string)?.string ?? JSON.stringify(w)).slice(0, 80) : (errs.at(-1)?.id || 'unknown').replace(/^proto\.[^.]+\./, '') };
@@ -508,7 +508,7 @@ async function estimate(h) { // share of the pool, for sorting and for positions
   h.usd = null; h.est ||= [];
   try {
     if (h.kind === 'reward') h.est = [['tez', h.n]];
-    if (h.pool && h.kind !== 'v3') { const [r, sup] = await reserves(h.pool.f, h.pool.a, h.pool.i); const n = h.n > bn(sup) ? bn(sup) : h.n; if (n > 0n) h.est = h.pool.t.map((k, i) => [k, bn(r[i]) * n / bn(sup)]); }
+    if (h.pool && h.kind !== 'v3') { const [r, sup] = await reserves(h.pool.f, h.pool.a, h.pool.i); const n = h.n > bn(sup) ? bn(sup) : h.n; if (n > 0n && h.kind === 'lp') h.n = n; /* a pool refuses more shares than it has on its books */ if (n > 0n) h.est = h.pool.t.map((k, i) => [k, bn(r[i]) * n / bn(sup)]); }
     if (h.est.length) h.usd = await worth(h.est);
     await valueOwed(h);
   } catch (e) { console.error(e); }
@@ -1686,7 +1686,7 @@ function planSynths() {
       if (a) h.act = a; continue;
     }
     h.act = undefined; h.keep = true; h.steps = ['Repay your vaults', `Use the rest`];
-    const rest = raw - owed, a = rest > 0n && amt(key, rest) * (priceOf(key) || 0) > 0.5 && sellAct(key, rest); if (a) h.alts = [{ ...a, label: `Sell ${show(key, rest)} you do not need` }];
+    const rest = raw - owed, a = rest > 0n && amt(key, rest) * (priceOf(key) || 0) > 0.5 && sellAct(key, rest, true); if (a) h.alts = [{ ...a, label: `Sell ${show(key, rest)} you do not need` }];
   }
 }
 // buy a missing synthetic in the youves pool where it trades: with USDt, tzBTC or XTZ from the wallet, or with XTZ swapped to USDt or tzBTC in the same operation
@@ -1841,7 +1841,7 @@ async function walletHoldings() {
     if (key === STX_KEY && raw < 5000000n) out.push({ ...base, kind: 'stxtz', group: 'stXTZ', title: 'stXTZ in your wallet', usd: await usdRaw(key, raw), steps: ['Sell for XTZ'], at: 0, next: 'The pool only takes withdrawals of 5 stXTZ or more. Sell this amount for XTZ instead.', act: sellAct(key, raw) });
     else if (key === STX_KEY) out.push({ ...base, kind: 'stxtz', group: 'stXTZ', title: 'stXTZ in your wallet', usd: await usdRaw(key, raw), steps: ['Request withdrawal', 'Wait', 'Collect XTZ'], at: 0, next: 'Ask the pool for your XTZ at the full rate. It takes several days, then you collect the XTZ here.',
       act: { label: 'Request withdrawal', none: true, ops: () => withAllowance(key, STXTZ_POOL, raw, [call(STXTZ_POOL, 'request_withdrawal', nat(raw))]) } });
-    else if (key === YOU + '_0') out.push({ ...base, usd: await usdRaw(key, raw), optional: true, steps: ['Keep or sell'], at: 0, next: 'Optional. According to the sundown plan, YOU holders can claim their share of the wind-down pot from March 15, 2027. You can keep your YOU, or sell it.', alts: [sellAct(key, raw)] });
+    else if (key === YOU + '_0') out.push({ ...base, usd: await usdRaw(key, raw), optional: true, steps: ['Keep or sell'], at: 0, next: 'Optional. According to the sundown plan, YOU holders can claim their share of the wind-down pot from March 15, 2027. You can keep your YOU, or sell it.', alts: [sellAct(key, raw, true)] });
     else if (key.startsWith(SYN + '_')) {
       const s = symOf(key), act = sellAct(key, raw);
       out.push({ ...base, usd: await usdRaw(key, raw), steps: [`Use ${s}`], at: 0, synth: true, act: act || undefined, next: '' });
@@ -1854,9 +1854,85 @@ function synthText(h) { // depends on the other holdings, so it is written after
   if (key === SYN + '_1' && v.length) return `You owe uDEFI in ${v.map(x => esc(x.title)).join(', ')}, but these vaults do not accept repayments at the moment. Keep it until it is clear how they will be settled.`;
   if (v.length) return `You owe ${s} in ${v.map(x => esc(x.title)).join(', ')}. Keep it to repay there first.`;
   if (!h.act) return `There is no pool where this page can sell ${s} at a fair price.`;
-  return `Sell it for ${esc(nameOf(h.act.to))}.`;
+  const to = esc(nameOf(h.act.to)), cost = h.act.loss > 0.01 ? ` This costs ${lossText(h.act.loss)} of its value at today's prices.` : '';
+  if (h.check?.ok === false && h.act.more?.length) return `The pools hold too little ${to} to sell this at a fair price right now. You can wait and try again later, or sell with the loss shown on the button.`;
+  if (!h.act.partial) return `Sell it for ${to}.${cost}`;
+  return `Sell a part of it for ${to}.${cost} The pools hold too little ${to} for more at a fair price. ${h.act.more?.length ? 'You can sell the rest later, when the pools have filled up again, or sell more now with the loss shown on the button.' : 'Try again later for the rest.'}`;
 }
-function sellAct(key, raw) {
+// ---- selling through the 3Route contract: it swaps along the steps it is given, so one sale can be split over several pools
+const ROUTER = 'KT1V5XKmeypanMS9pR65REpqmVejWBZURuuT', FAIR = 0.05, WORST = 0.3, PARTS = 12n; // loss up to which a sale is suggested, and up to which it is offered at all
+const ROUTES = { // token -> [its number in the contract, ways to XTZ]; a way is a list of [pool number, code] and how many parts one test sale takes (gas). Code: 1 = first token in, 6 = go on with what the step before paid
+  [SYN + '_0']: [12, [[[[126, 0]], 1], [[[232, 0], [90, 6]], 1], [[[226, 0], [109, 6]], 1], [[[233, 0], [92, 6]], 1], [[[260, 0]], 1], [[[64, 1], [1070, 6]], 1], [[[288, 0], [856, 6]], 2]]],
+  [SYN + '_3']: [125, [[[[526, 0], [497, 6]], 3], [[[758, 0]], 1], [[[484, 0]], 1]]],
+  [SYN + '_2']: [49, [[[[231, 0], [225, 6]], 2], [[[79, 0], [91, 6]], 2], [[[525, 0], [1008, 7]], 6], [[[168, 0], [260, 6]], 1], [[[741, 0], [126, 6]], 2]]],
+  [YOU + '_0']: [17, [[[[127, 0]], 1], [[[3, 0], [126, 6]], 1], [[[395, 0], [260, 6]], 1], [[[251, 0]], 1]]],
+};
+const routeOps = (key, legs, min) => { // legs: [way, amount]
+  const hops = legs.flatMap(([way, q]) => way.map(([dex, code], i) => [dex, code, i ? 0n : q])), sum = legs.reduce((t, [, q]) => t + q, 0n);
+  return withAllowance(key, ROUTER, sum, [call(ROUTER, 'execute', pair(nat(ROUTES[key][0]), nat(0), nat(min || 1n), str(U.addr), hops.map(([dex, code, q], i) => ({ prim: 'Elt', args: [nat(i), pair(nat(dex), nat(code), nat(q), nat(0), { bytes: '' })] })), nat(0)))]);
+};
+// what each way pays for 1, 2, 3 … parts of the amount: one dry run per way, which sells part after part
+async function routeCurves(key, raw) {
+  const u = raw / PARTS; if (u <= 0n) return [];
+  const all = await Promise.all(ROUTES[key][1].map(async ([way, step]) => {
+    for (let n = Number(PARTS) / step; n >= 1; n = Math.floor(n / 3)) {
+      const s = await dryRun(routeOps(key, Array.from({ length: n }, () => [way, u * BigInt(step)]), 1n).slice(0, -1)); // without taking the permission back: leaves more gas for the swaps
+       if (!s.ok) { if (/empty_implicit|unrevealed/.test(s.code)) return { bad: s }; continue; }
+      const paid = s.io.filter(x => x.destination === ROUTER && BigInt(x.amount || 0) > 0n).map(x => BigInt(x.amount)); if (paid.length !== n) return null;
+      const gain = []; for (const p of paid) for (let i = 0; i < step; i++) gain.push(Number(p) / step); return { way, gain };
+    }
+    return null;
+  }));
+  const bad = all.find(x => x?.bad); return bad ? bad : all.filter(Boolean);
+}
+// gives every part to the way that pays most for it; two ways through the same pool would spoil each other's price, so the better one keeps the pool
+async function sellPlans(key, raw) {
+  const C = await routeCurves(key, raw); if (C.bad) return C;
+  const at = C.map(() => 0), used = new Set(), on = new Set(), plans = []; let paid = 0;
+  for (let n = 1; n <= Number(PARTS); n++) {
+    let b = -1; C.forEach((c, i) => { if (at[i] < c.gain.length && (on.has(i) || !c.way.some(([d]) => used.has(d))) && (b < 0 || c.gain[at[i]] > C[b].gain[at[b]])) b = i; });
+    if (b < 0) break;
+    paid += C[b].gain[at[b]++]; on.add(b); for (const [d] of C[b].way) used.add(d);
+    const q = n === Number(PARTS) ? raw : raw / PARTS * BigInt(n), legs = C.map((c, i) => [c.way, raw / PARTS * BigInt(at[i])]).filter(x => x[1] > 0n); legs[0][1] += q - legs.reduce((t, x) => t + x[1], 0n); // the rest of the division
+    plans.push({ q, legs, loss: 1 - await usdRaw('tez', BigInt(Math.floor(paid))) / await usdRaw(key, q) });
+  }
+  return { plans };
+}
+const lossText = l => l < 0.01 ? 'less than 1 %' : `about ${Math.round(l * 100)} %`;
+// one button: sells q, a fixed amount the user chose, with the loss it shows
+function sellExactly(key, q, loss) {
+  const act = { label: `Sell ${show(key, q)} (${lossText(loss)} loss)`, slip: true, to: 'tez', sold: [key, q], loss, ops: () => [],
+    async prepare(a) {
+      const P = await sellPlans(key, q); if (P.bad) return P.bad; const p = P.plans.at(-1);
+      if (!p || p.q !== q) return { ok: false, code: 'thin', text: 'The pools cannot take this amount at the moment. Press Reload to see what is possible now.' };
+      const was = a.loss; a.ops = min => routeOps(key, p.legs, min('tez')); a.loss = p.loss; a.label = `Sell ${show(key, q)} (${lossText(p.loss)} loss)`;
+      return p.loss > was + 0.01 ? { ok: false, code: 'moved', text: `The price got worse: this sale now costs ${lossText(p.loss)} of its value. Press the button again if that is fine for you.` } : null;
+    } };
+  return act;
+}
+function sellAct(key, raw, ask = false) { // ask: a button that was not checked before it is pressed, so a surprise stops it once
+  const old = sellDirect(key, raw); if (!old || !ROUTES[key]) return old;
+  return { label: `Sell for XTZ`, slip: true, to: 'tez', ops: old.ops, sold: [key, raw],
+    async prepare(act) {
+      let P = null, top = raw, none = 0; for (let i = 0; i < 5 && none < 2; i++, top /= PARTS) { // a very large amount: look at a smaller part of it
+        const x = await sellPlans(key, top); if (x.bad) return x.bad; if (!x.plans.length) { none++; continue; } x.plans = x.plans.filter(p => p.loss <= WORST); if (!x.plans.length) continue;
+        P ||= x; const fair = x.plans.filter(p => p.loss <= FAIR).at(-1); if (!fair) continue;
+        const was = act.label; act.to = 'tez'; act.ops = min => routeOps(key, fair.legs, min('tez')); act.sold = [key, fair.q]; act.loss = fair.loss; act.partial = fair.q !== raw;
+        act.label = act.partial ? `Sell ${show(key, fair.q)} for XTZ` : 'Sell for XTZ';
+        const last = P.plans.at(-1), half = P.plans.find(p => p.q * 2n >= last.q); act.more = !act.partial ? [] : [half, last].filter((p, j) => p.q > fair.q && (j === 0 || p !== half)).map(p => ({ ...sellExactly(key, p.q, p.loss) }));
+        if (ask && act.partial && act.label !== was) return { ok: false, code: 'part', text: `The pools only take ${show(key, fair.q)} at a fair price right now. Press the button again to sell that much.` };
+        return null;
+      }
+      const f = { ...old }, bad = await old.prepare(f); // no good way through 3Route, or it is paused: sell directly in one pool
+      if (!bad) { Object.assign(act, { to: f.to, ops: f.ops, sold: f.sold, loss: f.loss, label: f.label, partial: f.partial, more: [] }); return null; }
+      if (P) {
+        const p = P.plans.at(-1), e = sellExactly(key, p.q, p.loss); if (!ask) act.more = [e];
+        else { Object.assign(act, e); return { ok: false, code: 'part', text: `The pools are small: this sale costs ${lossText(p.loss)} of its value. Press the button again if that is fine for you.` }; }
+      }
+      return bad;
+    } };
+}
+function sellDirect(key, raw) {
   const r = SELL[key]; if (!r) return null; const [dex, ep, to] = r;
   const mk = q => min => withAllowance(key, dex, q, [call(dex, ep, ep === 'tokenToTezPayment' ? pair(pair(nat(q), nat(min(to) || 1n)), str(U.addr)) : pair(str(U.addr), nat(q), nat(min(to)), deadline()))]);
   return { label: `Sell for ${nameOf(to)}`, slip: true, to, ops: mk(raw), sold: [key, raw],
@@ -1869,7 +1945,9 @@ function sellAct(key, raw) {
     } };
 }
 async function lpHolding(key, raw) {
-  const [dex, name, kind] = LP[key], u = await lpUnderlying(key, Number(raw)) || [], me = str(U.addr);
+  const [dex, name, kind] = LP[key];
+  if (!/^quipu|^plenty/.test(kind)) { const s = await storage(dex), t = s.lqtTotal ?? s.lqt_total; if (t != null && raw > bn(t)) raw = bn(t); if (raw <= 0n) return null; } // the uUSD/uBTC pool counts fewer shares than wallets hold and refuses more
+  const u = await lpUnderlying(key, Number(raw)) || [], me = str(U.addr);
   const m = (min, i) => nat(u[i] ? min(u[i].key) : 0n);
   const token = k => { const [c, id] = split(k); return [c, id]; };
   const mins = (min, old) => { // map keys must be in Michelson order
@@ -1893,7 +1971,7 @@ async function lpHolding(key, raw) {
 // ---------------------------------------------------------------- check and run
 // Dry-runs an action. For trades it also sets the least you accept: 1 % under what the dry run paid.
 async function tryAct(h, act) {
-  if (act.prepare) { const bad = await act.prepare(act); if (bad) return bad; }
+  if (act.prepare) { const bad = await act.prepare(act); if (act.more && h?.act === act) h.alts = act.more; if (bad) return bad; }
   if (act.slip) {
     const s = await dryRun(act.ops(() => act.floor || 0n)); if (!s.ok) return s;
     const min = act.exact ? k => k === act.target ? act.exact * 9995n / 10000n : 0n : k => { const g = s.got[k] || 0n; return g > 0n ? g * 99n / 100n : 0n; };
